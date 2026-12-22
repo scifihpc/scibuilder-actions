@@ -1,5 +1,6 @@
 #/bin/bash
 
+set -euo pipefail
 
 usage() {
   cat << EOF
@@ -40,6 +41,10 @@ for ARG in "$@"
     SECRETS="--secret-file $2"
     shift 2
     ;;
+    -v|--verbose)
+    set -x
+    shift 1
+    ;;
   esac
 done
 
@@ -79,7 +84,7 @@ else
   BRANCH=$2
 fi
 
-EVENTFILE=$(mktemp --suffix -push-${BRANCH/\//_}.json)
+EVENTFILE=$(mktemp --suffix=-push-${BRANCH/\//_}.json)
 
 cat > $EVENTFILE << EOF
 {
@@ -93,4 +98,4 @@ trap "rm $EVENTFILE" EXIT
 
 echo "Running workflow \"$WORKFLOW\" with push from branch $BRANCH"
 
-time act push -b $ACT_CONTAINER_SOCKET $SECRETS -P self-hosted=docker.io/catthehacker/ubuntu:act-22.04 -W $WORKFLOW -e $EVENTFILE
+time act push -b ${ACT_CONTAINER_SOCKET:-} $SECRETS -P self-hosted=docker.io/catthehacker/ubuntu:act-22.04 -W "$WORKFLOW" -e "$EVENTFILE"
